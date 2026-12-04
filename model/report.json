@@ -1,0 +1,28 @@
+{
+ "protocol": "blocked_all (rotated blocks), all scenarios",
+ "auroc": 0.9098624887019849,
+ "auprc": 0.9205399488872896,
+ "tpr@1fpr": 0.4730964467005076,
+ "tpr@5fpr": 0.6277495769881557,
+ "pos_rate": 0.5074703760947965,
+ "n": 5823,
+ "op_tpr": 0.4446700507614213,
+ "op_fpr": 0.006276150627615063,
+ "op_acc": 0.7150953116950026,
+ "op_precision": 0.9864864864864865,
+ "op_f1": 0.6130160951714486,
+ "op_fa_per_hour": 37.66498165524605,
+ "cusum_h": 2.0,
+ "reload_max_abs_diff": 0.0,
+ "latency": {
+  "single_p50_ms": 4.6797500108368695,
+  "single_p99_ms": 15.12874807347535,
+  "batched_ms_per_window": 0.12249580002389848
+ },
+ "onnx": {
+  "onnx": "exported",
+  "opset": 17,
+  "checker": "passed",
+  "runtime_check": "skipped (onnxruntime not installed)"
+ }
+}

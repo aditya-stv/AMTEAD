@@ -1,0 +1,59 @@
+n sequences: 3960
+groups (sid,label)->n: Counter({('2-39-131-30', 0): 495, ('2-39-131-30', 1): 495, ('2-39-139-28', 0): 495, ('2-39-139-28', 1): 495, ('2-39-89-25', 0): 495, ('2-39-89-25', 1): 495, ('GS_1', 0): 495, ('GS_1', 1): 495})
+source scenario files actually feeding the paper's 3,960 windows:
+    2970 Correct_ID/Random_CS_Off/Gaussian_Off/STAT/CS/STAT.json
+    988 Correct_ID/Random_CS_Off/Gaussian_Off/STAT/GS/STAT.json
+    7 Correct_ID/Random_CS_Off/Gaussian_On/STAT/GS/STAT.json
+windows straddling two scenario files: 5
+
+saved best_config: {'w_svdd': 0.2, 'w_cae': 0.8, 'threshold': 0.004248, 'percentile': 60.0, 'fp_rate': 1.682692, 'normal_recall': 98.317308, 'attack_recall': 78.365385, 'attack_precision': 97.897898, 'f1': 87.049399, 'score': 92.247849, 'prod_score': 92.247849}
+saved metrics: {'accuracy': 0.9393939393939394, 'attack_recall': 91.24579124579124, 'normal_recall': 96.63299663299664, 'attack_precision': 96.44128113879003, 'fp_rate': 3.3670033670033668, 'f1_score': 93.7716262975279}
+baseline 'distribution' rows stored in feature extractor: (39600, 3) (= 20 x number of normal sequences used to fit; 1980 normal seqs in total dataset)
+split sizes train/val/test: 1940 832 1188 train normal: 970
+
+[A] Paper protocol: min-max over the TEST batch, threshold tau from validation
+  paper protocol (test-batch min-max)                     TN= 574 FP=  20 FN=  52 TP= 542  acc= 93.94%  TPR= 91.25%  FPR=  3.37%
+  AUC ensemble=0.9908  SVDD alone=0.9065  CAE alone=0.9863
+
+[B] Same model, same tau, but normalisation constants frozen from VALIDATION (what a deployable system must do)
+  frozen val min-max                                      TN= 583 FP=  11 FN= 127 TP= 467  acc= 88.38%  TPR= 78.62%  FPR=  1.85%
+  validation set itself (val min-max)                     TN= 409 FP=   7 FN=  90 TP= 326  acc= 88.34%  TPR= 78.37%  FPR=  1.68%
+  fraction of val flagged at tau: 40.0% | fraction of test flagged at tau (test-batch norm): 47.3%
+  raw score maxima  SVDD: val=0.00739 test=0.0101 train-normal=0.000227 | CAE: val=108 test=57.9 train-normal=61.2
+  raw score medians SVDD: normal-test=2.71e-05 attack-test=0.000112 | CAE: normal-test=0.08 attack-test=0.483
+
+[C] Sensitivity of the paper protocol to the test batch (same model, same tau): bootstrap test subsets
+  accuracy on random halves of the test set: min=56.90  p5=82.66  median=93.77  p95=95.62  max=96.46
+
+[D] Individual models at their own best accuracy threshold on TEST (oracle upper bound) vs paper claim 89.2% / 87.8% / 93.94%
+  SVDD alone   best-possible accuracy on test = 83.25%   TPR@FPR<=1% = 27.6%  TPR@FPR<=0.1% = 18.2%
+  CAE alone    best-possible accuracy on test = 94.78%   TPR@FPR<=1% = 68.9%  TPR@FPR<=0.1% = 42.8%
+  Ensemble     best-possible accuracy on test = 95.37%   TPR@FPR<=1% = 80.6%  TPR@FPR<=0.1% = 38.9%
+
+[E] Leakage: raw-sample overlap between test windows and training windows (same trace, |i_test - i_train| < 25)
+  test windows sharing raw samples with >=1 training window: 1187/1188 (99.9%)
+  test windows with >=80% identical samples to a training window (neighbour at stride 5): 878/1188 (73.9%)
+
+[F] Per-host error breakdown on test (paper protocol)
+  host 2-39-131-30                                        TN= 133 FP=   0 FN=   7 TP= 128  acc= 97.39%  TPR= 94.81%  FPR=  0.00%
+  host 2-39-139-28                                        TN= 145 FP=   1 FN=   9 TP= 139  acc= 96.60%  TPR= 93.92%  FPR=  0.68%
+  host 2-39-89-25                                         TN= 154 FP=   2 FN=   7 TP= 151  acc= 97.13%  TPR= 95.57%  FPR=  1.28%
+  host GS_1                                               TN= 142 FP=  17 FN=  29 TP= 124  acc= 85.26%  TPR= 81.05%  FPR= 10.69%
+
+[G] Feature redundancy / scale (train split, raw features)
+  |r|<0.3: 83.3% of pairs | |r|>0.7: 4.7% | |r|>0.9: 2.1% | |r|>0.99: 8 pairs
+  standardised train features: max |z| = 39.9 ; features with max|z|>10: 17 of 48
+  scaler was fit on n_samples_seen = 1940 (970 would be normal-only; 1940 = normal+attack)
+
+[H] Single-feature and trivial baselines on the paper's test split (no model at all)
+  iqr_branches                 AUC=0.8326 (higher=attack)
+  roc_std_branches             AUC=0.8135 (higher=attack)
+  fft_high_band_branches       AUC=0.8118 (higher=attack)
+  cv_branches                  AUC=0.8082 (higher=attack)
+  std_branches                 AUC=0.8077 (higher=attack)
+  fft_low_band_branches        AUC=0.8005 (higher=attack)
+  roc_std_cycles               AUC=0.7875 (higher=attack)
+  fft_high_band_cycles         AUC=0.7871 (higher=attack)
+  sum of squared z-scores vs train-normal mean (no learning): AUC=0.9297
+
+latency/other stats are in the simulator package; done.

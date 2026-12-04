@@ -1,0 +1,47 @@
+\begin{table}[t]
+\centering
+\caption{Label-free operating point: per-host split-conformal threshold at $\alpha=1\%$ fitted on held-out normal calibration windows. Achieved FPR should be close to 1\,\%. FA/h: false alarms per hour of normal operation per host (one decision per window).}
+\label{tab:operating}
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Protocol & Method & TPR & FPR & FA/h \\
+\midrule
+Blocked & IsolationForest & 0.420 & 1.69\,\% & 101 \\
+ & LOF & 0.467 & 1.22\,\% & 73 \\
+ & CAE+DeepSVDD & 0.413 & 1.42\,\% & 85 \\
+ & AMTEAD & 0.437 & 0.64\,\% & 38 \\
+ & AMTEAD+DeepSAD (semi-sup.) & 0.845 & 1.30\,\% & 78 \\
+ & XGBoost (sup.) & 0.990 & 1.22\,\% & 73 \\
+\midrule
+LOATO & IsolationForest & 0.393 & 1.53\,\% & 91 \\
+ & LOF & 0.399 & 4.68\,\% & 278 \\
+ & CAE+DeepSVDD & 0.387 & 2.69\,\% & 161 \\
+ & AMTEAD & 0.393 & 4.16\,\% & 247 \\
+ & AMTEAD+DeepSAD (semi-sup.) & 0.766 & 3.87\,\% & 230 \\
+ & XGBoost (sup.) & 0.939 & 2.24\,\% & 134 \\
+\midrule
+Gauss.\ hold-out & IsolationForest & 0.187 & 8.87\,\% & 542 \\
+ & LOF & 0.692 & 19.23\,\% & 1176 \\
+ & CAE+DeepSVDD & 0.498 & 9.46\,\% & 578 \\
+ & AMTEAD & 0.605 & 12.94\,\% & 791 \\
+ & AMTEAD+DeepSAD (semi-sup.) & 0.881 & 36.43\,\% & 2228 \\
+ & XGBoost (sup.) & 0.988 & 62.49\,\% & 3822 \\
+\midrule
+LOHO & IsolationForest & 0.396 & 4.42\,\% & 247 \\
+ & LOF & 0.472 & 29.65\,\% & 1738 \\
+ & CAE+DeepSVDD & 0.446 & 27.88\,\% & 1702 \\
+ & AMTEAD & 0.379 & 9.36\,\% & 544 \\
+ & AMTEAD+DeepSAD (semi-sup.) & 0.622 & 28.55\,\% & 1752 \\
+ & XGBoost (sup.) & 0.607 & 0.68\,\% & 37 \\
+\midrule
+Chrono. & IsolationForest & 0.413 & 16.34\,\% & 980 \\
+ & LOF & 0.337 & 35.30\,\% & 2118 \\
+ & CAE+DeepSVDD & 0.321 & 30.66\,\% & 1839 \\
+ & AMTEAD & 0.340 & 28.46\,\% & 1707 \\
+ & AMTEAD+DeepSAD (semi-sup.) & 0.503 & 30.83\,\% & 1849 \\
+ & XGBoost (sup.) & 0.901 & 12.97\,\% & 778 \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -1,0 +1,34 @@
+\begin{table*}[t]
+\centering
+\caption{AUROC (mean $\pm$ std over 3 seeds; fold protocols averaged over folds first). Bold: best label-free (one-class) method per protocol.}
+\label{tab:main}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Family & Method & Blocked & LOATO & Gauss.\ hold-out & LOHO & Chrono. \\
+\midrule
+Classical one-class & SumSqZ & 0.870 & 0.849 & 0.725 & 0.706 & 0.591 \\
+ & Mahalanobis & 0.876 & 0.855 & 0.798 & 0.718 & 0.551 \\
+ & PCA-recon & 0.853 & 0.834 & 0.742 & \textbf{0.756} & 0.598 \\
+ & ECOD & 0.836 & 0.779 & 0.669 & 0.512 & 0.519 \\
+ & OC-SVM & 0.856 & 0.822 & 0.811 & 0.664 & 0.489 \\
+ & LOF & \textbf{0.928} & 0.846 & \textbf{0.871} & 0.662 & 0.525 \\
+ & IsolationForest & 0.874\,$\pm$\,0.007 & \textbf{0.857\,$\pm$\,0.006} & 0.713\,$\pm$\,0.013 & 0.749\,$\pm$\,0.007 & 0.644\,$\pm$\,0.011 \\
+\midrule
+Neural one-class & CAE & 0.876\,$\pm$\,0.006 & 0.824\,$\pm$\,0.006 & 0.775\,$\pm$\,0.022 & 0.699\,$\pm$\,0.010 & 0.530\,$\pm$\,0.018 \\
+ & DeepSVDD & 0.754\,$\pm$\,0.008 & 0.729\,$\pm$\,0.009 & 0.720\,$\pm$\,0.018 & 0.563\,$\pm$\,0.017 & 0.521\,$\pm$\,0.021 \\
+ & SeqAE & 0.741\,$\pm$\,0.001 & 0.730\,$\pm$\,0.001 & 0.511\,$\pm$\,0.012 & 0.708\,$\pm$\,0.002 & \textbf{0.715\,$\pm$\,0.009} \\
+ & CAE+DeepSVDD & 0.856\,$\pm$\,0.005 & 0.819\,$\pm$\,0.006 & 0.795\,$\pm$\,0.010 & 0.616\,$\pm$\,0.016 & 0.530\,$\pm$\,0.010 \\
+ & CAE+DeepSVDD+SeqAE & 0.846\,$\pm$\,0.004 & 0.816\,$\pm$\,0.007 & 0.762\,$\pm$\,0.010 & 0.624\,$\pm$\,0.018 & 0.558\,$\pm$\,0.014 \\
+\midrule
+Proposed (one-class) & AMTEAD & 0.910\,$\pm$\,0.001 & 0.837\,$\pm$\,0.001 & 0.833\,$\pm$\,0.004 & 0.661\,$\pm$\,0.002 & 0.566\,$\pm$\,0.016 \\
+\midrule
+Semi-supervised & DeepSAD & 0.978\,$\pm$\,0.006 & 0.952\,$\pm$\,0.007 & 0.884\,$\pm$\,0.002 & 0.736\,$\pm$\,0.032 & 0.776\,$\pm$\,0.020 \\
+ & AMTEAD+DeepSAD (semi-sup.) & 0.980\,$\pm$\,0.004 & 0.944\,$\pm$\,0.007 & 0.886\,$\pm$\,0.002 & 0.731\,$\pm$\,0.030 & 0.736\,$\pm$\,0.016 \\
+\midrule
+Supervised (upper bound) & RandomForest (sup.) & 0.999\,$\pm$\,0.000 & 0.988\,$\pm$\,0.000 & 0.926\,$\pm$\,0.001 & 0.764\,$\pm$\,0.006 & 0.979\,$\pm$\,0.001 \\
+ & XGBoost (sup.) & 0.999\,$\pm$\,0.000 & 0.992\,$\pm$\,0.000 & 0.919\,$\pm$\,0.001 & 0.793\,$\pm$\,0.002 & 0.975\,$\pm$\,0.001 \\
+\bottomrule
+\end{tabular}}
+\end{table*}

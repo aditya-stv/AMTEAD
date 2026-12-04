@@ -1,0 +1,3 @@
+# Simulator / web console (in addition to ../requirements.txt)
+fastapi>=0.110
+uvicorn[standard]>=0.29

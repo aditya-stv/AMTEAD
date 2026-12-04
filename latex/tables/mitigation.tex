@@ -1,0 +1,18 @@
+\begin{tabular}{llcccc}
+\toprule
+Policy & Scenario & Legit served (normal) & Legit served (attack) & Attack admitted & Legit p95 (s) \\
+\midrule
+block & Gaussian Off & 95.8\,\% & 15.6\,\% & 9.8\,\% & 2.02 \\
+block & Gaussian On & 97.9\,\% & 89.0\,\% & 78.2\,\% & 1.96 \\
+gated-bucket & Gaussian Off & 99.9\,\% & 17.5\,\% & 14.4\,\% & 2.02 \\
+gated-bucket & Gaussian On & 98.6\,\% & 90.0\,\% & 78.9\,\% & 1.97 \\
+id-bucket & Gaussian Off & 91.0\,\% & 15.9\,\% & 10.2\,\% & 2.01 \\
+id-bucket & Gaussian On & 26.4\,\% & 17.3\,\% & 8.5\,\% & 0.01 \\
+none & Gaussian Off & 100.0\,\% & 17.5\,\% & 14.5\,\% & 2.03 \\
+none & Gaussian On & 100.0\,\% & 92.0\,\% & 81.8\,\% & 2.00 \\
+tiered & Gaussian Off & 97.5\,\% & 17.4\,\% & 14.3\,\% & 2.02 \\
+tiered & Gaussian On & 97.9\,\% & 89.8\,\% & 78.2\,\% & 1.95 \\
+tiered-hyst & Gaussian Off & 95.7\,\% & 17.2\,\% & 14.2\,\% & 2.02 \\
+tiered-hyst & Gaussian On & 96.4\,\% & 87.0\,\% & 75.6\,\% & 1.82 \\
+\bottomrule
+\end{tabular}

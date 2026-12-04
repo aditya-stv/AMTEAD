@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMTEAD EVCI Security Console</title>
+  <meta name="description" content="AMTEAD label-free DDoS detection console for EV charging authentication: the released LOF + sequence-autoencoder detector with per-host conformal thresholds and CUSUM, replayed live on held-out CICEV2023 hardware-counter windows.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230e1115'/%3E%3Cpath d='M18 5 L9 18 H15 L13 27 L23 13 H17 Z' fill='%234d8fd6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div role="note" class="notice">
+  <b>AMTEAD, replayed on held-out data.</b> Every window shown comes from the test blocks of the rotated-blocked
+  protocol and shares no sample with training or calibration. In this regime the detector stays close to its 1&nbsp;%
+  false-alarm target (0.63&nbsp;%). It does not hold that target under regime change: the false-positive rate rises to 4.2&nbsp;% on unseen attack types,
+  12.9&nbsp;% under benign traffic surges and 9.4&nbsp;% on new hosts. See the
+  <a href="https://github.com/aditya-stv/AMTEAD" target="_blank" rel="noopener">repository README</a>.
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M18 5 L9 18 H15 L13 27 L23 13 H17 Z" fill="currentColor"/>
+    </svg>
+    <div class="brand-text">
+      <div class="brand-title">AMTEAD <span class="brand-sep">|</span> EVCI Security Console</div>
+      <div class="brand-sub">Label-free DDoS detection on hardware counters for EV charging authentication</div>
+    </div>
+  </div>
+
+  <div class="sys-strip">
+    <div class="sys-item"><span class="sys-label">Detector</span><span class="sys-val">LOF + SeqAE (two-sided)</span></div>
+    <div class="sys-item"><span class="sys-label">Threshold</span><span class="sys-val mono" id="sysAlpha">--</span></div>
+    <div class="sys-item"><span class="sys-label">CUSUM h</span><span class="sys-val mono" id="sysH">--</span></div>
+    <div class="sys-item"><span class="sys-label">Data</span><span class="sys-val">CICEV2023 held-out blocks</span></div>
+    <div class="sys-item"><span class="sys-label">Host tier</span><span class="state-chip" id="plantState">--</span></div>
+    <div class="sys-item"><span class="sys-label">Link</span><span class="link-state" id="linkState"><i></i><b>CONNECTING</b></span></div>
+    <div class="sys-item clock"><span class="sys-label">Local time</span><span class="sys-val mono" id="clock">--:--:--</span></div>
+  </div>
+</header>
+
+<nav class="toolbar" aria-label="Operator controls">
+  <div class="tool-group">
+    <button class="btn" id="btnPlay" title="Run stream (Space)"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>Run</button>
+    <button class="btn" id="btnPause" title="Pause stream (Space)"><svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>Hold</button>
+    <button class="btn" id="btnStep" title="Evaluate next window (→)"><svg viewBox="0 0 16 16"><path d="M3 2.5v11l7-5.5zM11 2.5h2v11h-2z"/></svg>Step</button>
+  </div>
+
+  <div class="tool-group">
+    <span class="tool-label">Rate</span>
+    <div class="segmented" id="speedGroup" role="radiogroup" aria-label="Playback rate"></div>
+  </div>
+
+  <div class="tool-group">
+    <label class="tool-label" for="filterSelect">Stream</label>
+    <select class="select" id="filterSelect">
+      <option value="ALL">All held-out windows</option>
+      <option value="ATTACK_ONLY">Attack runs only</option>
+      <option value="NORMAL_ONLY">Normal runs only</option>
+      <option value="GAUSSIAN_ON">Gaussian background traffic on</option>
+    </select>
+  </div>
+
+  <div class="tool-group">
+    <label class="tool-label" for="jumpInput">Window</label>
+    <input class="input mono" id="jumpInput" list="seqList" placeholder="Window ID, e.g. GS_1_T5_S1200" autocomplete="off">
+    <datalist id="seqList"></datalist>
+    <button class="btn" id="btnJump">Go</button>
+  </div>
+
+  <div class="tool-group right">
+    <span class="progress mono" id="progressText">-- / --</span>
+    <button class="btn" id="btnReset" title="Clear session counters">Reset session</button>
+    <button class="btn btn-primary" id="btnEvaluate" title="Evaluate every window of the active stream">Evaluate full stream</button>
+  </div>
+</nav>
+
+<main class="grid">
+
+  <!-- Nodes -->
+  <section class="panel p-nodes">
+    <header class="panel-head"><h2>Monitored Hosts</h2><span class="panel-meta">per-host threshold τ</span></header>
+    <div class="node-list" id="nodeList"></div>
+  </section>
+
+  <!-- Current window -->
+  <section class="panel p-window">
+    <header class="panel-head">
+      <h2>Active Window</h2>
+      <span class="panel-meta mono" id="winSeq">--</span>
+    </header>
+    <div class="kv-row">
+      <div class="kv"><span>Host</span><b class="mono" id="winNode">--</b></div>
+      <div class="kv"><span>Scenario</span><b id="winScenario">--</b></div>
+      <div class="kv"><span>Ground truth</span><b id="winTruth">--</b></div>
+      <div class="kv"><span>Window verdict</span><b id="winPred">--</b></div>
+      <div class="kv"><span>Outcome</span><b id="winOutcome">--</b></div>
+    </div>
+    <div class="hpc-head">
+      <span>Hardware performance counters, samples <span class="mono" id="winRange">--</span></span>
+      <span class="hpc-key"><i class="key-feat"></i>25-sample window, all samples used</span>
+    </div>
+    <div class="hpc-stack">
+      <div class="hpc-row"><div class="hpc-label"><b>CPU cycles</b><span class="mono" id="hpcCyc">--</span></div><div class="spark"><canvas id="sparkCycles"></canvas></div></div>
+      <div class="hpc-row"><div class="hpc-label"><b>Instructions</b><span class="mono" id="hpcIns">--</span></div><div class="spark"><canvas id="sparkInstr"></canvas></div></div>
+      <div class="hpc-row"><div class="hpc-label"><b>Branches</b><span class="mono" id="hpcBr">--</span></div><div class="spark"><canvas id="sparkBranch"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- Mitigation -->
+  <section class="panel p-mitigation">
+    <header class="panel-head"><h2>Admission Tier</h2><span class="panel-meta">share of last 10 windows over τ</span></header>
+    <div class="tier-display" id="tierDisplay">
+      <div>
+        <div class="tier-caption">Active tier</div>
+        <div class="tier-name" id="tierName">--</div>
+        <div class="tier-desc" id="tierDesc">--</div>
+      </div>
+      <div class="capacity">
+        <div class="tier-caption">Requests admitted</div>
+        <div class="capacity-val mono" id="capacityVal">--</div>
+      </div>
+    </div>
+    <div class="conf-block">
+      <div class="conf-head"><span>CUSUM statistic <span class="alarm-chip" id="alarmChip">NO ALARM</span></span><b class="mono" id="cusumVal">--</b></div>
+      <div class="meter-track"><div class="meter-fill cusum" id="cusumFill"></div></div>
+      <div class="conf-ticks mono"><span>0</span><span id="cusumHTick">h</span><span id="cusumMaxTick">--</span></div>
+    </div>
+    <ol class="tier-ladder" id="tierLadder"></ol>
+    <div class="formula mono" id="cusumFormula">--</div>
+  </section>
+
+  <!-- Score trend -->
+  <section class="panel p-trend">
+    <header class="panel-head">
+      <h2>Score Excess over Host Threshold</h2>
+      <span class="legend">
+        <span><i class="dot normal"></i>Normal run</span>
+        <span><i class="dot attack"></i>Attack run</span>
+        <span><i class="ring"></i>Misclassified window</span>
+        <span><i class="line tau"></i>τ (host)</span>
+      </span>
+    </header>
+    <div class="chart-box"><canvas id="trendChart"></canvas></div>
+  </section>
+
+  <!-- Pipeline -->
+  <section class="panel p-pipeline">
+    <header class="panel-head"><h2>Inference Pipeline</h2><span class="panel-meta">live, per window</span></header>
+    <ol class="pipeline" id="pipeline">
+      <li><div class="stage"><b>Feature extraction</b><span>46 features · 6 groups</span></div><div class="stage-val mono" id="pvFeat">--</div><div class="stage-lat mono" id="plFeat">--</div></li>
+      <li><div class="stage"><b>Per-host robust scaler</b><span>median / IQR, signed log</span></div><div class="stage-val mono" id="pvScale">--</div><div class="stage-lat mono" id="plScale">--</div></li>
+      <li><div class="stage"><b>LOF</b><span>local density, standardised z</span></div><div class="stage-val mono" id="pvLof">--</div><div class="stage-lat mono" id="plLof">--</div></li>
+      <li><div class="stage"><b>Sequence autoencoder</b><span>reconstruction error, two-sided |z|</span></div><div class="stage-val mono" id="pvSeq">--</div><div class="stage-lat mono" id="plSeq">--</div></li>
+      <li><div class="stage"><b>Fusion and threshold</b><span>mean z vs per-host conformal τ</span></div><div class="stage-val mono" id="pvFuse">--</div><div class="stage-lat mono" id="plFuse">--</div></li>
+    </ol>
+    <div class="meters">
+      <div class="meter"><div class="meter-head"><span>LOF z (bar: 0 to 10)</span><b class="mono" id="mLof">--</b></div><div class="meter-track"><div class="meter-fill lof" id="mLofFill"></div></div></div>
+      <div class="meter"><div class="meter-head"><span>SeqAE |z| (bar: 0 to 10)</span><b class="mono" id="mSeq">--</b></div><div class="meter-track"><div class="meter-fill seqae" id="mSeqFill"></div></div></div>
+    </div>
+    <div class="budget">
+      <div class="meter-head"><span>End-to-end latency vs 100 ms budget</span><b class="mono" id="latVal">--</b></div>
+      <div class="meter-track"><div class="meter-fill lat" id="latFill"></div></div>
+      <div class="budget-foot mono" id="latStats">--</div>
+    </div>
+  </section>
+
+  <!-- Performance -->
+  <section class="panel p-perf">
+    <header class="panel-head"><h2>Detection Performance</h2><span class="panel-meta mono" id="evalCount">0 windows</span></header>
+    <div class="cm">
+      <div class="cm-corner">Actual ↓ / Predicted →</div>
+      <div class="cm-h">Normal</div><div class="cm-h">Attack</div>
+      <div class="cm-v">Normal</div>
+      <div class="cm-cell good"><b class="mono" id="cmTN">0</b><span>TN</span></div>
+      <div class="cm-cell bad"><b class="mono" id="cmFP">0</b><span>FP</span></div>
+      <div class="cm-v">Attack</div>
+      <div class="cm-cell bad"><b class="mono" id="cmFN">0</b><span>FN</span></div>
+      <div class="cm-cell good"><b class="mono" id="cmTP">0</b><span>TP</span></div>
+    </div>
+    <table class="metric-table">
+      <thead><tr><th>Window-level metric</th><th>Session</th><th>All held-out</th></tr></thead>
+      <tbody id="metricBody"></tbody>
+    </table>
+    <div class="verify mono" id="verifyLine">--</div>
+  </section>
+
+  <!-- Tier distribution -->
+  <section class="panel p-dist">
+    <header class="panel-head"><h2>Admission Tier by Class</h2><span class="panel-meta">session vs all held-out windows</span></header>
+    <div class="dist" id="distBlock"></div>
+    <div class="dist-legend" id="distLegend"></div>
+  </section>
+
+  <!-- Event log -->
+  <section class="panel p-log">
+    <header class="panel-head">
+      <h2>Event Log</h2>
+      <label class="check"><input type="checkbox" id="alarmsOnly"> Actions &amp; errors only</label>
+    </header>
+    <div class="log-wrap">
+      <table class="log-table">
+        <thead><tr><th>Time</th><th>Host</th><th>Sample</th><th>z − τ</th><th>CUSUM</th><th>Tier</th><th>Truth</th><th>Result</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="panel p-features">
+    <header class="panel-head">
+      <h2>46-Feature Vector</h2>
+      <span class="panel-meta">raw value · per-host scaled value (robust z, signed log)</span>
+    </header>
+    <div class="feature-grid" id="featureGrid"></div>
+  </section>
+
+</main>
+
+<footer class="statusbar mono">
+  <span id="sbModel">--</span>
+  <span id="sbSplit">--</span>
+  <span id="sbNorm">--</span>
+  <span id="sbUptime">--</span>
+</footer>
+
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

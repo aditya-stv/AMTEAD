@@ -1,0 +1,118 @@
+==========================================================================================
+PART 1 - paper data (first 2,500 samples of one scenario), paper's RANDOM overlapping split
+==========================================================================================
+  8 seeds trained in 157s (the paper reports ONE unseeded run: 93.94% / AUC 0.991)
+  AUC ensemble : 0.9439 ± 0.0299 (min 0.8793, max 0.9812)
+  AUC SVDD only: 0.8238 ± 0.0520 (min 0.7411, max 0.9227)
+  AUC CAE only : 0.9822 ± 0.0021 (min 0.9794, max 0.9857)
+  accuracy, paper protocol (test-batch min-max): 84.99 ± 9.00 (min 62.04, max 92.17)
+  accuracy, frozen validation constants         : 82.53 ± 4.16 (min 73.32, max 86.78)
+  TPR frozen: 69.99 ± 7.30 (min 53.70, max 76.94) | FPR frozen: 4.92 ± 1.67 (min 1.85, max 7.07)
+  selected w_svdd per seed: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2] percentile: [62, 60, 60, 60, 60, 64, 62, 66]
+  Baselines (same features, same split) test AUC:
+     IsolationForest                0.9178
+     OC-SVM (RBF)                   0.9555
+     LOF                            0.9831
+     PCA reconstruction             0.9748
+     Mahalanobis (Ledoit-Wolf)      0.9795
+     Sum of squared z-scores        0.7191
+     [supervised] RandomForest      1.0000
+
+==========================================================================================
+PART 2 - same paper data, BLOCKED chronological split (train = first 60% of each trace, val = next 20%, test = last 20%, no shared samples)
+==========================================================================================
+  windows: train=2368 (normal 1184), val=768, test=760
+  AUC ensemble : 0.7240 ± 0.0982 (min 0.5800, max 0.8931)
+  AUC SVDD only: 0.7114 ± 0.1076 (min 0.5559, max 0.8950)
+  AUC CAE only : 0.7039 ± 0.0194 (min 0.6646, max 0.7285)
+  accuracy (frozen val constants): 67.73 ± 9.39 (min 53.42, max 82.24)
+  TPR: 59.87 ± 18.05 (min 15.26, max 75.26) | FPR: 24.41 ± 16.94 (min 1.05, max 48.95)
+  Baselines test AUC:
+     IsolationForest                0.8191
+     OC-SVM (RBF)                   0.8318
+     LOF                            0.7082
+     PCA reconstruction             0.4607
+     Mahalanobis (Ledoit-Wolf)      0.5438
+     Sum of squared z-scores        0.8533
+     [supervised] RandomForest      0.9998
+  per-host AUC (CAE, seed 0): {'2-39-131-30': 0.9187, '2-39-139-28': 0.8598, '2-39-89-25': 0.9486, 'GS_1': 0.0786}
+
+==========================================================================================
+PART 3 - the PUBLISHED model on every scenario of CICEV2023 (per-trace windows, frozen val constants)
+==========================================================================================
+  traces: 116 | total samples per metric: 175745 | paper used: 20000 (11.4%)
+  traces whose 3 counter streams have different lengths (index-aligned in the paper): 0 of 116
+  sampling resolution (samples/s as recorded in STAT.json): min=4.34 median=8.83 max=84.27 -> a 25-sample window spans ~2.8 s at the median rate
+  slice                                                           n     AUC  acc@tau     TPR     FPR
+  ALL                                                         34611  0.8263   78.64%  77.10%  19.77%
+  attack=Correct_ID                                            9324  0.8063   76.95%  73.03%  18.58%
+  attack=Wrong_CS_TS                                           8906  0.8305   78.60%  78.50%  21.30%
+  attack=Wrong_EV_TS                                           7239  0.8286   77.46%  74.14%  19.53%
+  attack=Wrong_ID                                              9142  0.8449   81.34%  82.32%  19.66%
+  gaussian=Gaussian_Off                                       30184  0.8661   81.60%  79.51%  16.15%
+  gaussian=Gaussian_On                                         4427  0.5511   58.48%  56.63%  40.19%
+  host=CS                                                     26063  0.8383   83.18%  89.02%  22.38%
+  host=GS                                                      8548  0.8104   64.81%  45.86%  10.38%
+  random_cs=Random_CS_Off                                     24494  0.8304   79.46%  77.86%  18.84%
+  random_cs=Random_CS_On                                      10117  0.8161   76.65%  75.13%  21.91%
+  Correct_ID/Random_CS_Off/Gaussian_Off/CS                     4402  0.8744   86.26%  88.24%  15.80%
+  Correct_ID/Random_CS_Off/Gaussian_Off/GS                     1231  0.9588   78.07%  65.95%   3.48%
+  Correct_ID/Random_CS_Off/Gaussian_On/CS                       409  0.6649   66.50%  75.17%  38.26%
+  Correct_ID/Random_CS_Off/Gaussian_On/GS                       568  0.2310   13.73%   3.48%  23.75%
+  Correct_ID/Random_CS_On/Gaussian_Off/CS                      1626  0.8651   85.24%  94.56%  23.99%
+  Correct_ID/Random_CS_On/Gaussian_Off/GS                       696  0.8986   63.79%  41.13%   4.48%
+  Correct_ID/Random_CS_On/Gaussian_On/CS                        270  0.6056   58.89%  81.72%  53.11%
+  Correct_ID/Random_CS_On/Gaussian_On/GS                        122  0.7115   63.93%  62.79%  35.44%
+  Wrong_CS_TS/Random_CS_Off/Gaussian_Off/CS                    4403  0.8581   84.99%  89.37%  19.55%
+  Wrong_CS_TS/Random_CS_Off/Gaussian_Off/GS                    1232  0.9150   68.83%  51.82%   5.50%
+  Wrong_CS_TS/Random_CS_Off/Gaussian_On/CS                      393  0.6335   60.31%  84.40%  53.17%
+  Wrong_CS_TS/Random_CS_Off/Gaussian_On/GS                      122  0.6821   60.66%  40.91%  28.21%
+  Wrong_CS_TS/Random_CS_On/Gaussian_Off/CS                     1578  0.8622   85.87%  93.01%  21.24%
+  Wrong_CS_TS/Random_CS_On/Gaussian_Off/GS                      676  0.8437   61.39%  39.19%   7.77%
+  Wrong_CS_TS/Random_CS_On/Gaussian_On/CS                       382  0.7101   68.59%  91.73%  43.78%
+  Wrong_CS_TS/Random_CS_On/Gaussian_On/GS                       120  0.5687   55.83%  42.86%  37.18%
+  Wrong_EV_TS/Random_CS_Off/Gaussian_Off/CS                    4172  0.8689   85.07%  89.13%  19.11%
+  Wrong_EV_TS/Random_CS_Off/Gaussian_Off/GS                     859  0.8440   60.54%  22.28%   6.90%
+  Wrong_EV_TS/Random_CS_Off/Gaussian_On/CS                      399  0.6613   65.41%  81.82%  43.75%
+  Wrong_EV_TS/Random_CS_Off/Gaussian_On/GS                      123  0.7192   66.67%  54.55%  26.58%
+  Wrong_EV_TS/Random_CS_On/Gaussian_Off/CS                      721  0.8584   80.44%  74.03%  13.09%
+  Wrong_EV_TS/Random_CS_On/Gaussian_Off/GS                      490  0.8148   62.24%  22.22%   6.20%
+  Wrong_EV_TS/Random_CS_On/Gaussian_On/CS                       393  0.6958   68.45%  75.94%  35.38%
+  Wrong_EV_TS/Random_CS_On/Gaussian_On/GS                        82  0.5000   50.00%  63.41%  63.41%
+  Wrong_ID/Random_CS_Off/Gaussian_Off/CS                       4399  0.8599   85.16%  90.28%  20.13%
+  Wrong_ID/Random_CS_Off/Gaussian_Off/GS                       1248  0.9071   74.36%  61.86%   7.31%
+  Wrong_ID/Random_CS_Off/Gaussian_On/CS                         404  0.7493   74.01%  88.49%  33.58%
+  Wrong_ID/Random_CS_Off/Gaussian_On/GS                         130  0.4982   53.08%  27.27%  33.72%
+  Wrong_ID/Random_CS_On/Gaussian_Off/CS                        1725  0.8623   87.07%  91.53%  17.26%
+  Wrong_ID/Random_CS_On/Gaussian_Off/GS                         726  0.9131   75.90%  63.10%   6.54%
+  Wrong_ID/Random_CS_On/Gaussian_On/CS                          387  0.6871   67.70%  84.56%  41.43%
+  Wrong_ID/Random_CS_On/Gaussian_On/GS                          123  0.7103   64.23%  57.78%  32.05%
+
+==========================================================================================
+PART 4 - what an honest benchmark looks like: train on normal from ALL scenarios (first 60% of each trace), test on last 20% of every trace
+==========================================================================================
+  windows: train=20576 (normal 10147), val=6469, test=6456 (attack share 50.7%)
+  3 seeds in 1776s
+  AMTEAD AUC ensemble : 0.4115 ± 0.0909 (min 0.2901, max 0.5088)
+  AMTEAD AUC SVDD only: 0.4274 ± 0.1359 (min 0.2483, max 0.5774)
+  AMTEAD AUC CAE only : 0.4767 ± 0.0141 (min 0.4569, max 0.4889)
+  AMTEAD accuracy (frozen val constants): 49.54 ± 14.84 (min 28.56, max 60.29) | TPR: 17.67 ± 6.11 (min 9.04, max 22.01) | FPR: 17.63 ± 23.83 (min 0.28, max 51.32)
+  Baselines test AUC:
+     IsolationForest                0.5871
+     OC-SVM (RBF)                   0.4301
+     LOF                            0.4727
+     PCA reconstruction             0.4280
+     Mahalanobis (Ledoit-Wolf)      0.4021
+     Sum of squared z-scores        0.4964
+     [supervised] RandomForest      0.9781
+  CAE (seed 0) AUC by slice:
+     attack=Correct_ID             n= 1749  AUC=0.4576
+     attack=Wrong_CS_TS            n= 1661  AUC=0.4466
+     attack=Wrong_EV_TS            n= 1337  AUC=0.5939
+     attack=Wrong_ID               n= 1709  AUC=0.4806
+     gaussian=Gaussian_Off           n= 5820  AUC=0.5018
+     gaussian=Gaussian_On            n=  636  AUC=0.3226
+     host=CS                     n= 4876  AUC=0.5788
+     host=GS                     n= 1580  AUC=0.1668
+
+saved exp2_results.json

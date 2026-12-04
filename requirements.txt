@@ -1,0 +1,13 @@
+# AMTEAD (amtead/, scripts/). Versions used for the reported results in
+# brackets; newer minor versions should work.
+numpy>=1.26,<2          # 1.26.4
+scipy>=1.11             # 1.17.0
+pandas>=2.0             # 2.3.3
+scikit-learn>=1.5       # 1.8.0
+torch>=2.2              # 2.2.2 (CPU)
+matplotlib>=3.7         # 3.10.8
+pyod>=2.0               # 2.0.5  (ECOD baseline)
+xgboost>=2.0            # 3.2.0  (supervised upper bound)
+kagglehub>=0.2          # downloads the CICEV2023 Kaggle mirror
+
+# optional: pytest (tests). baseline/ needs scikit-learn==1.7.2 to unpickle its model (see baseline/README.md).
