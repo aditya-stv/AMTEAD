@@ -643,7 +643,11 @@ two-sided sequence branch removes the inversion on the grid server (Fig.~\ref{fi
 the best label-free detector in the chronological protocol (\res{auc@chrono@seqae}). Deep one-class
 models do not help on their own: Deep SVDD reaches \res{auc@blocked@svdd} in the blocked protocol, and
 the CAE+DeepSVDD ensemble (\res{auc@blocked@caesvdd} blocked, \res{auc@loato@caesvdd} LOATO) stays below the
-best classical detector on every protocol.
+best classical detector on every protocol. The contractive penalty does not help consistently either:
+over $\lambda\in\{0,10^{-3},10^{-2},10^{-1},1\}$ the CAE AUROC stays between
+\res{abl@hutchinson@blocked@0.01@cae} and \res{abl@hutchinson@blocked@1.0@cae} in the blocked protocol,
+and on unseen attack types it is best without the penalty (\res{abl@hutchinson@loato@0.0@cae} vs.\
+\res{abl@hutchinson@loato@0.1@cae} at $\lambda=0.1$).
 
 LOF alone has a higher blocked AUROC than AMTEAD (\res{auc@blocked@lof} vs.\ \res{auc@blocked@amtead}), so
 the fusion is not justified by ranking quality on known regimes. It is justified by the operating point:
@@ -653,11 +657,7 @@ at the conformal threshold AMTEAD has about half the false-alarm rate of LOF in 
 \res{opfpr@gauss@lof}\,\% on the Gaussian hold-out, \res{opfpr@loho@amtead} vs.\ \res{opfpr@loho@lof}\,\% on
 new hosts). For an operator who must bound false alarms, this matters more than a 0.02 difference in
 AUROC. The two-sided form is what allows the sequence branch to be added at all: used one-sidedly, it is
-inverted on the grid server (Fig.~\ref{fig:scenarios}). The contractive penalty does not help
-consistently either: over $\lambda\in\{0,10^{-3},10^{-2},10^{-1},1\}$ the CAE AUROC stays between
-\res{abl@hutchinson@blocked@0.01@cae} and \res{abl@hutchinson@blocked@1.0@cae} in the blocked protocol,
-and on unseen attack types it is best without the penalty (\res{abl@hutchinson@loato@0.0@cae} vs.\
-\res{abl@hutchinson@loato@0.1@cae} at $\lambda=0.1$).
+inverted on the grid server (Fig.~\ref{fig:scenarios}).
 
 \subsection{Robustness to Contaminated Training Data}
 
@@ -829,9 +829,9 @@ log-replay study so that future work on EV charging security can be compared on 
 \url{https://www.unb.ca/cic/datasets/cicev2023.html}; Kaggle mirror used here,
 \url{https://www.kaggle.com/datasets/agungpambudi/secure-intrusion-detection-ddos-attacks-profiling}.
 \item \textbf{Code, models and results:} \url{https://github.com/aditya-stv/AMTEAD} contains the
-detector and the released model, the benchmark, ablation and log-replay scripts with their result files,
-the code of the conventional-protocol experiment of Section~\ref{sec:audit}, and the scripts that
-regenerate every table, figure and quoted number of this paper (one command, \texttt{reproduce.sh}).
+AMTEAD detector and its trained model, all experiment scripts with their result files, and the scripts
+that regenerate every table, figure and number of this paper with one command
+(\texttt{reproduce.sh}).
 \item \textbf{Live dashboard:} the released detector replayed window by window on the held-out test
 windows, with every live decision checked against the offline evaluation,
 \url{https://adityastviitm-amtead.hf.space}.
