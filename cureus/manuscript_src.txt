@@ -5,7 +5,7 @@
 
 # Title
 
-A Multi-Tier Ensemble for Label-Free Detection of Denial-of-Service Attacks on Electric Vehicle Charging Authentication Using Hardware Performance Counters
+Detecting Denial-of-Service Attacks on Electric Vehicle Charging Authentication Without Attack Labels: A Leakage-Free Evaluation of Hardware Performance Counters
 
 # Abstract
 
