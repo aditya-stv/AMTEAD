@@ -283,13 +283,13 @@ Data availability: The CICEV2023 dataset analysed in this study is openly availa
 
 Human subjects: This study did not involve human participants or tissue. Animal subjects: This study did not involve animal subjects or tissue.
 
-Funding: TO BE CONFIRMED BY THE AUTHORS (for example: The authors received no financial support for this work).
+Funding: The authors received no financial support for the research, authorship or publication of this article.
 
 Competing interests: TO BE CONFIRMED BY THE AUTHORS (for example: The authors declare no financial or non-financial competing interests).
 
 Author contributions (select in the form; TO BE CONFIRMED BY THE AUTHORS): Aditya Mohan Srivastava: concept and design, acquisition, analysis and interpretation of data, software, drafting of the manuscript. Panem Charanarur: supervision, critical review of the manuscript for important intellectual content.
 
-Preprint and prior presentation: TO BE CONFIRMED BY THE AUTHORS. The manuscript and code are public in the GitHub repository above; declare this, and any preprint or conference presentation, at submission.
+Preprint and prior presentation: This work has not been presented at a conference and has not been published or submitted elsewhere. The manuscript, the code, the trained detector and the result files are publicly available in the GitHub repository at https://github.com/aditya-stv/AMTEAD.
 
 Acknowledgements: The authors thank the Canadian Institute for Cybersecurity, University of New Brunswick, for making the CICEV2023 dataset publicly available.
 
