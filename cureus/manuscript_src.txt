@@ -285,9 +285,9 @@ Human subjects: This study did not involve human participants or tissue. Animal 
 
 Funding: The authors received no financial support for the research, authorship or publication of this article.
 
-Competing interests: TO BE CONFIRMED BY THE AUTHORS (for example: The authors declare no financial or non-financial competing interests).
+Competing interests: The authors declare no financial or non-financial competing interests.
 
-Author contributions (select in the form; TO BE CONFIRMED BY THE AUTHORS): Aditya Mohan Srivastava: concept and design, acquisition, analysis and interpretation of data, software, drafting of the manuscript. Panem Charanarur: supervision, critical review of the manuscript for important intellectual content.
+Author contributions (select these in the form): Aditya Mohan Srivastava: concept and design, acquisition, analysis and interpretation of data, software, drafting of the manuscript. Panem Charanarur: supervision, critical review of the manuscript for important intellectual content.
 
 Preprint and prior presentation: This work has not been presented at a conference and has not been published or submitted elsewhere. The manuscript, the code, the trained detector and the result files are publicly available in the GitHub repository at https://github.com/aditya-stv/AMTEAD.
 
