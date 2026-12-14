@@ -29,8 +29,14 @@ plt.rcParams.update({"font.size": 8, "axes.edgecolor": INK2, "axes.labelcolor": 
 
 
 def save(fig, name):
+    # Multi-pane figures carry a letter per pane (A, B, ...), as journals require.
+    if len(fig.axes) > 1:
+        for ax, letter in zip(fig.axes, "ABCDEF"):
+            ax.text(-0.13, 1.06, letter, transform=ax.transAxes, fontsize=10, fontweight="bold",
+                    va="bottom", ha="left", color=INK)
     fig.savefig(os.path.join(FIG, name + ".pdf"))
-    fig.savefig(os.path.join(FIG, name + ".png"), dpi=200)
+    # PNG copies are at least 1,600 px wide (journal web submission systems ask for raster figures).
+    fig.savefig(os.path.join(FIG, name + ".png"), dpi=max(300, int(2000 / fig.get_figwidth())))
     plt.close(fig)
     print("wrote", name)
 
@@ -252,7 +258,8 @@ def fig_loato_folds():
     axs[1].axhline(1.0, color=INK, lw=1, ls="--")
     axs[1].text(-0.45, 1.4, "1 % target", fontsize=6, ha="left", color=INK)
     axs[1].set_ylabel("Achieved FPR (%)")
-    axs[0].legend(fontsize=6, ncol=4, loc="lower left", bbox_to_anchor=(0.0, 1.02))
+    axs[0].legend(fontsize=5.6, ncol=4, loc="lower left", bbox_to_anchor=(0.02, 1.0), columnspacing=0.7,
+                  handlelength=1.1, handletextpad=0.4)
     save(fig, "loato_folds")
 
 

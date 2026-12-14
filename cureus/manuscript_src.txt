@@ -1,0 +1,302 @@
+@@ This file is the source of the Cureus Journal of Computer Science submission.
+@@ cureus/build.py turns it into cureus/AMTEAD_Cureus_manuscript.docx and cureus/figures/*.png.
+@@ Markup: "# " form field, "## " major subheader (sentence case), "### " minor subheader (title case, italic),
+@@ {res:key} number from latex/tables/numbers.tex, {c:key,key} citation, [[FIG ...]], [[TAB ...]], [[EQ n | latex]].
+
+# Title
+
+A Multi-Tier Ensemble for Label-Free Detection of Denial-of-Service Attacks on Electric Vehicle Charging Authentication Using Hardware Performance Counters
+
+# Abstract
+
+Background: Distributed denial-of-service (DDoS) floods against the authentication service of electric vehicle (EV) charging networks deny charging to drivers and disturb load management. Hardware performance counters (HPCs) of the charging stations and the grid server give a signal that does not depend on packet payloads or encryption.
+
+Objective: To build a detector that learns only from normal operation, sets its alarm threshold without attack labels, and is evaluated without leakage between training and test data.
+
+Methods: We present the Advanced Multi-Tier Ensemble for Anomaly Detection (AMTEAD). A local outlier factor (LOF) model on 46 window statistics and a convolutional sequence autoencoder on the raw counters are standardised, fused and compared with per-host thresholds calibrated on normal data alone. The decisions drive a five-tier admission policy and a cumulative sum (CUSUM) alarm. We evaluate AMTEAD on all {res:ntraces} usable traces of the CICEV2023 dataset with five protocols whose training, calibration and test windows never share samples, against 16 other detectors.
+
+Results: The protocol matters. A deep one-class ensemble that scores 93.94% accuracy under a random split of one scenario reaches only 0.826 area under the receiver operating characteristic curve (AUROC) at a 19.8% false-positive rate (FPR) on all scenarios. On known operating regimes AMTEAD reaches an AUROC of {res:auc@blocked@amtead} and the lowest achieved FPR of all 17 detectors, {res:opfpr@blocked@amtead}% against a 1% target. On unseen attack types its AUROC is {res:auc@loato@amtead}, and a semi-supervised model with 200 labelled attack windows reaches {res:auc@loato@deepsad}. Classical LOF and Isolation Forest match or beat every deep one-class model.
+
+Conclusions: Hardware counters reveal high-rate floods in known regimes with a false-alarm rate that can be set in advance. The calibration breaks under benign traffic surges and on new hosts, and a request-level replay of the real authentication logs shows that host-level alarms cannot separate legitimate requests from flood requests that reuse the same charger identities.
+
+# Categories
+
+Cybersecurity; Machine Learning; Artificial Intelligence (choose the closest available options in the submission form, at most three)
+
+# Keywords
+
+electric vehicle charging; ddos detection; anomaly detection; hardware performance counters; unsupervised learning; conformal prediction; ensemble methods; smart grid security
+
+# Introduction
+
+Public electric vehicle (EV) charging is a networked service. Before a session starts, the charging station (CS) forwards the credentials of the vehicle to a central grid server (GS) for authentication. Flooding this exchange with bogus requests keeps drivers from charging, and attacks on charging infrastructure can also disturb the operation of the wider grid {c:jahangir,kabir,girdhar}. Operators therefore need a detector on the hosts that run the authentication service.
+
+Supervised detectors of distributed denial-of-service (DDoS) attacks need labelled attack traffic, which is expensive to collect for a new deployment and does not cover attack variants that were absent from training. Charging demand is also bursty, so a legitimate rush of sessions can look like a flood. One-class (unsupervised) detectors avoid the labelling problem by modelling normal operation only, but they move it elsewhere: the alarm threshold has to be set without attack labels, and the evaluation has to show how the detector behaves on traffic regimes, attack types and hosts it was not fitted on. Machine learning for security is known to be prone to leakage between training and test data {c:arp,kapoor}, and detectors on overlapping time-series windows are especially exposed to it {c:bergmeir}.
+
+We study these questions on the CICEV2023 dataset {c:kim}, which records DDoS attacks on EV charging authentication through the hardware performance counters (HPCs) of the authentication processes. Counters such as central processing unit (CPU) cycles and retired instructions are available on any Linux host, need no packet inspection, and are unaffected by encryption.
+
+## Related work
+
+### Security of EV Charging Infrastructure
+
+Jahangir et al. study charge manipulation attacks, in which an attacker alters the information exchanged during smart charging, and detect them with an unsupervised deep learning model that monitors the charging parameters of real-world charging sessions {c:jahangir}. Kabir et al. analyse coordinated switching attacks on EV supply equipment that excite inter-area oscillations of the transmission grid. In their method a neural network classifies charging and discharging requests, suspicious requests are delayed or discarded, and a wide-area controller keeps generator speeds within limits; the evaluation uses the two-area Kundur and a five-area Australian test system {c:kabir}. Girdhar et al. apply threat modelling and weighted attack-defence trees to an extreme fast charging station and model attack progressions with hidden Markov models {c:girdhar}. CICEV2023 differs from these works in the attack surface: it targets the authentication service itself and exposes it through host-level performance counters {c:kim}. A broader review of machine learning for smart-grid security is given by Kotsiopoulos et al. {c:kotsiopoulos}.
+
+### Unsupervised Anomaly Detection
+
+Deep support vector data description (Deep SVDD) trains a neural network to map normal data close to a centre in a latent space and scores a point by its distance from that centre {c:ruff2018}. Deep semi-supervised anomaly detection (Deep SAD) adds a small number of labelled anomalies to the same objective {c:ruff2020}. Contractive autoencoders learn representations that are locally invariant to small input changes, and their reconstruction error serves as an anomaly score {c:rifai}. Autoencoders can, however, reconstruct some anomalies well, which leads to false negatives; we observe exactly this effect on the grid server.
+
+Classical detectors remain strong baselines. The local outlier factor (LOF) compares the local density of a point with that of its neighbours {c:lof}, Isolation Forest isolates outliers with random partitions {c:iforest}, and empirical-cumulative-distribution-based outlier detection (ECOD) uses empirical tail probabilities {c:ecod,pyod}. Overviews of the field are given by Chandola et al. and by Aggarwal {c:chandola,aggarwal}. Split-conformal prediction converts any anomaly score into a test whose false-positive rate on exchangeable normal data is bounded by a chosen level {c:vovk,bates}.
+
+### Evaluation Pitfalls
+
+Machine learning for security is prone to evaluation errors such as data snooping, sampling bias and inappropriate baselines {c:arp}, and leakage between training and test data has inflated results across many fields {c:kapoor}. For time series, overlapping windows that are split at random leak information, and blocked splits are preferred {c:bergmeir}. We quantify this effect on CICEV2023 and therefore treat the evaluation protocol as part of the method.
+
+## Research gap and contributions
+
+Four questions are open for host-level DDoS detection in EV charging: how to set an alarm threshold without attack labels; how a detector behaves on attack types, load regimes and hosts it was not fitted on; what a mitigation policy driven by the detector does to legitimate drivers; and under which conditions the detector stops working.
+
+This article makes five contributions. First, we present the Advanced Multi-Tier Ensemble for Anomaly Detection (AMTEAD), a two-branch one-class detector that fuses a density score (LOF on 46 window features) with a two-sided reconstruction score of a one-dimensional convolutional sequence autoencoder. The two-sided score handles a property of the grid server that we describe below: under attack its counters become more regular, not less. Second, we extract 46 features in six groups (level, spread, shape, dynamics, spectral and ratio). The ratio group does not depend on the absolute load of a host, and our ablation shows that it matters most for unseen attack types. Third, we use all {res:ntraces} usable traces of CICEV2023, windows that never share samples across training, calibration and test, and five protocols covering known regimes, unseen attack types, unseen traffic regimes, unseen hosts and late phases of a run. We compare AMTEAD with seven classical and five neural one-class detectors, two semi-supervised and two supervised models, and show how far a conventional random-split evaluation overstates performance. Fourth, alarm thresholds are set per host by split-conformal calibration on normal data {c:vovk,bates}, a cumulative sum (CUSUM) rule turns window scores into alarms {c:page}, and the five-tier admission policy is evaluated by replaying the real authentication logs request by request. Fifth, all constants of the released detector are frozen in a plain configuration file, scoring one window takes a few milliseconds on a laptop CPU, and every table and figure of this article is regenerated from the result files by scripts.
+
+# Materials and Methods
+
+## Overview of AMTEAD
+
+The AMTEAD pipeline has five stages (Figure 1): windowing of the raw counter streams of each host; two parallel scoring branches, one on window features with a density model and one on raw windows with a sequence autoencoder; robust standardisation and fusion of the two scores; a per-host threshold calibrated on normal data; and graduated mitigation driven by the share of recent windows above the threshold, with a CUSUM alarm for sustained attacks. The standardisers, the thresholds and the CUSUM limit are fitted once on normal calibration windows and then frozen.
+
+[[FIG architecture | Architecture of AMTEAD | Two label-free branches score each 25-sample window. Their standardised scores are fused and compared with a per-host threshold, and the result drives graduated admission and a cumulative sum alarm. No attack label is used anywhere in this pipeline. AMTEAD: Advanced Multi-Tier Ensemble for Anomaly Detection; HPC: hardware performance counter; LOF: local outlier factor; AE: autoencoder; CUSUM: cumulative sum; L: window length; k: number of neighbours; z: standardised score; alpha: target false-positive rate; tau_h: threshold of host h; S_t: cumulative sum statistic; h: alarm limit.]]
+
+## Windowing and preprocessing
+
+CICEV2023 profiles the authentication service of each charging station and of the grid server with kernel hardware performance counters. For every profiling target we use three counter streams: CPU cycles, retired instructions and branch instructions (Figure 2). Each trace is used in full and cut into windows of 25 consecutive samples with a stride of five samples, giving a sequence of 25 rows and three columns per window. Because consecutive windows share up to 20 samples, we never split windows at random: training, calibration and test windows always come from disjoint sample ranges.
+
+[[FIG traces | Cycle counter of one normal and one attack run | Running median over 25 samples. A: charging station. The normal run ends with a load phase that is higher than anything seen under attack. B: grid server. The flood saturates the host and makes the counter higher and smoother than in normal operation. ID: identity.]]
+
+## Feature extraction
+
+From each window we compute 46 features: 13 for each counter in five groups, and seven cross-counter ratio features. The level group (six features) holds the mean and the median of each counter, which follow the load of the host. The spread group (12 features) holds the standard deviation, the inter-quartile range, the range and the coefficient of variation, which describe how much the counter fluctuates inside the window. The shape group (six features) holds skewness and kurtosis, which react to short bursts. The dynamics group (nine features) holds the lag-1 autocorrelation and the standard deviation and mean absolute value of first differences, which capture how fast the counter changes. The spectral group (six features) holds the low-band share of spectral power and the spectral entropy of the de-meaned window, which separate slow drifts from rapid oscillation. The ratio group (seven features) holds instructions per cycle and branches per instruction with their coefficients of variation, and the three pairwise correlations between counters. Ratio features describe what kind of work the host is doing rather than how much, so they are insensitive to the overall load.
+
+Counter magnitudes differ by an order of magnitude between charging stations and the grid server. Each feature is therefore centred on a reference median, divided by the reference inter-quartile range and passed through a signed logarithm, sign(x) log(1 + |x|), with reference statistics computed per host on normal training windows. Pooled and per-host-type alternatives are compared in the ablation.
+
+## Ensemble architecture
+
+### Density Branch
+
+The local outlier factor with 20 neighbours is fitted on the scaled features of normal training windows (at most 6,000, sampled uniformly) {c:lof}. Its score is the ratio between the local density of the neighbours of a window and its own density, so it flags windows that are unusual in any direction of the feature space.
+
+### Sequence Branch
+
+A one-dimensional convolutional autoencoder, which we call the sequence autoencoder (SeqAE), reconstructs the per-host scaled raw window. The encoder has two convolutions (16 channels, kernel size five, the second with stride two) followed by a linear layer to an eight-dimensional code, and the decoder mirrors it. The score is the squared reconstruction error (Equation 1). Because a saturated grid server produces windows that are easier to reconstruct than normal ones, the branch is used two-sidedly, as described under score fusion.
+
+[[EQ 1 | s_{\mathrm{SeqAE}}(X)=\lVert X-\hat{X}\rVert^{2}]]
+
+### Deep One-Class Baselines
+
+To test whether deep one-class models add to the two branches, we also implement Deep SVDD and a contractive autoencoder (CAE) as described in their original papers. Deep SVDD learns a mapping into a latent space where normal windows lie close to a centre c (Equation 2), using bias-free layers, autoencoder pre-training and a centre kept away from zero to avoid hypersphere collapse {c:ruff2018}. The contractive autoencoder minimises the reconstruction error plus a penalty on the Frobenius norm of the Jacobian of the encoder (Equation 3) {c:rifai}. We estimate this norm without bias with the trace estimator of Hutchinson {c:hutchinson}. Penalising the encoder weights instead, a common shortcut, does not give the contractive property. We also evaluate the fusion of the two models, denoted CAE+DeepSVDD.
+
+[[EQ 2 | \min_{W}\ \frac{1}{n}\sum_{i=1}^{n}\lVert\phi(x_i;W)-c\rVert^{2}+\frac{\lambda}{2}\lVert W\rVert^{2}]]
+
+[[EQ 3 | \min_{W_e,W_d}\ \frac{1}{n}\sum_{i=1}^{n}\lVert x_i-g(f(x_i))\rVert^{2}+\lambda\,\lVert J_f(x_i)\rVert_F^{2}]]
+
+### Score Fusion
+
+Each component score is standardised on held-out normal calibration windows with robust statistics: the calibration median is subtracted and the result is divided by the calibration inter-quartile range. The fused score is the mean of the standardised LOF score and the absolute value of the standardised SeqAE score (Equation 4). The absolute value turns the sequence branch into a two-sided test, so windows that are reconstructed unusually well also raise the score. All standardisation constants are fixed before any test window is seen. Normalising with statistics of the test batch, such as its minimum and maximum, is not available to a deployed detector and inflates results. The combination was chosen on a single development run (blocked protocol with fixed blocks, one seed) and was not changed after the other protocols were evaluated.
+
+[[EQ 4 | z(x)=\tfrac{1}{2}\left(z_{\mathrm{LOF}}(x)+\lvert z_{\mathrm{SeqAE}}(x)\rvert\right)]]
+
+## Label-free threshold
+
+For each host h with n_h calibration scores, the threshold is an order statistic of the calibration scores (Equation 5). If calibration and deployment windows are exchangeable, the probability that a normal window exceeds the threshold is at most the chosen level alpha, which we set to 1% {c:vovk,bates}. Unlike a threshold tuned on labelled validation data, this rule needs no attack examples.
+
+[[EQ 5 | \tau_h=\text{the }\lceil (n_h+1)(1-\alpha)\rceil\text{-th smallest calibration score of host }h]]
+
+## Graduated mitigation and sequential alarm
+
+Single windows are noisy, so decisions use a short history. The exceedance of a window is its fused score minus the host threshold, clipped to the range from -5 to 5. The mitigation tier is set by the number of the last 10 windows with a positive exceedance, mapped to five admission levels. With zero to two such windows the tier is ALLOW and all requests are admitted. With three or four the tier is THROTTLE 25% and 75% of requests are admitted. With five or six the tier is THROTTLE 50% and 50% are admitted. With seven or eight the tier is THROTTLE 75% and 25% are admitted. With nine or 10 the tier is BLOCK and 10% are admitted.
+
+In addition, a CUSUM statistic accumulates the exceedance and is reset at zero (Equation 6) {c:page}. An alarm is raised when the statistic exceeds a limit, which is the smallest value that gives at most one alarm per hour on the normal calibration sequences. For comparison we also report single-window decisions (a positive exceedance) and a three-of-five rule, which alarms when at least three of the last five windows exceed the threshold. The CUSUM alarm can drive a binary block or switch on a per-charger rate limit. The effect of each policy on legitimate users is measured by replaying the real request logs.
+
+[[EQ 6 | S_t=\max\left(0,\ S_{t-1}+e_t\right),\qquad e_t=\min\left(5,\max\left(-5,\ z_t-\tau_h\right)\right)]]
+
+## Dataset
+
+We evaluate AMTEAD on CICEV2023, developed by the Canadian Institute for Cybersecurity {c:kim}. The dataset is available from its dataset page {c:unb}, and we use a public mirror for all experiments {c:kaggle}. It records DDoS attacks against the authentication service of an EV charging test bed with three charging-station hosts and one grid server. It contains four attack types (Correct_ID, Wrong_ID, Wrong_EV_TS and Wrong_CS_TS), each recorded with random charging-station selection on or off and with Gaussian background traffic on or off, giving 16 configurations. Per configuration, one file covers the charging stations and one the grid server, and each holds one normal and one attack run per host. The counters are collected with the Linux perf tool for the process of each host. Two pairs of grid-server traces contain identical counter data but carry opposite labels; we exclude these four traces and keep {res:ntraces} (Table 1).
+
+[[TAB dataset | Traces of CICEV2023 after removing duplicated, contradictorily labelled traces | CS: charging station; GS: grid server; Hz: hertz. The median rate is the median sampling rate of the traces in the row. Four duplicated traces were removed.]]
+
+The authentication logs that come with the dataset show what the counters have to separate. With Gaussian traffic off, 14 to 29 legitimate requests per second (median 19 per run) face a flood of 236 to 293 requests per second. With Gaussian traffic on, normal runs carry 105 to 110 requests per second of benign load, and attack runs carry 187 to 198 requests per second of legitimate traffic plus 19 to 43 requests per second of attack traffic. Every attack request fails authentication, attack requests reuse the same 53 charger identities as legitimate ones, and the four attack types differ only in which field of the request is wrong.
+
+## Effect of a conventional evaluation protocol
+
+To measure the effect of the evaluation protocol on this dataset, we first trained the CAE+DeepSVDD ensemble with a protocol that is common in the literature. Training and test data come from a single configuration (Correct_ID, random charging-station selection off, Gaussian traffic off), one of 16. Windows are split at random, so neighbouring windows that share up to 20 of their 25 samples appear in both training and test data. The Deep SVDD and autoencoder scores are scaled with the minimum and maximum of the test batch before fusion, and the decision threshold is tuned on labelled validation data.
+
+Under this protocol the model reaches 93.94% accuracy and an AUROC of 0.991. Each choice inflates the result. Freezing the normalisation bounds on the validation split, as a deployed system must, gives 88.38% accuracy, a 78.62% true-positive rate (TPR) and a 1.85% false-positive rate (FPR) on the same test set. Eight retrainings of the same recipe give a mean accuracy of 85.0% with a standard deviation of 9.0% (at most 92.2%), so the 93.94% is also a favourable draw. A chronological split of the same configuration, without shared samples, lowers the AUROC to a mean of 0.72 with a standard deviation of 0.10. Applied to all configurations, the model reaches an AUROC of 0.826 at a 19.8% FPR, and an AUROC of 0.551 on runs with Gaussian background traffic. A random-split result on one configuration is therefore not informative about deployment, and all results below use leakage-free protocols.
+
+## Two properties of the traces
+
+End-of-run load phase: Figure 3 shows the median cycle count per tenth of each trace. In normal runs, and in attack runs with Gaussian traffic, the load rises through the second half of the run, and the median cycle count of the last tenth reaches 2.3 to 2.9 times the run median (Figure 2A). A detector trained on the early part of each run never sees this phase and later reads it as an attack.
+
+[[FIG drift | Median cycles per tenth of a trace, relative to the trace median | One line for each combination of label and Gaussian background traffic.]]
+
+Inverted anomalies on the grid server: Under a flood the grid server is saturated and its counters become smoother (Figure 2B), so a reconstruction model reconstructs attack windows better than normal ones. A one-sided reconstruction score is therefore inverted on this host. Density scores and two-sided scores do not have this blind spot.
+
+## Evaluation protocols
+
+All protocols draw training, calibration and test windows from disjoint sample ranges (Figure 4).
+
+[[FIG protocols_diagram | Evaluation protocols | In the blocked protocol the role pattern is rotated by trace index. In the leave-one-host-out protocol the new host contributes a short reference profile (light blue) and a calibration block before its test data. Training uses normal windows only, except for the semi-supervised and supervised references. T: training; C: calibration; X: test; LOATO: leave one attack type out; LOHO: leave one host out.]]
+
+Blocked: Every trace is cut into 10 blocks with a fixed pattern of training, calibration and test roles, rotated by the trace index so that each role covers every part of a run across traces {c:bergmeir}. This measures performance in known regimes.
+
+Leave one attack type out (LOATO): One attack type, including its normal runs, is held out entirely, giving four folds. This is the zero-day setting.
+
+Gaussian hold-out: Models see only runs without Gaussian background traffic and are tested on runs with it, which tests benign surges and low-rate attacks.
+
+Leave one host out (LOHO): One host is held out. The first 20% of its normal run is the reference profile, the next 20% is used for calibration, and the remaining 60% of its runs are tested, giving four folds.
+
+Chronological: The first 60% of every run is used for training, the next 20% for calibration and the last 20% for testing, which is a stress test of temporal extrapolation.
+
+## Compared detectors and implementation
+
+The classical one-class detectors are the sum of squared standardised scores (SumSqZ), the Mahalanobis distance with Ledoit-Wolf covariance, reconstruction by principal component analysis (PCA), ECOD {c:ecod,pyod}, the one-class support vector machine (OC-SVM) {c:scholkopf}, LOF {c:lof} and Isolation Forest with 300 trees {c:iforest}. The neural one-class detectors are CAE, Deep SVDD, SeqAE, CAE+DeepSVDD and CAE+DeepSVDD+SeqAE. The semi-supervised detectors are Deep SAD with 200 labelled attack windows of the seen attack types {c:ruff2020}, alone and fused with AMTEAD (AMTEAD+DeepSAD). The supervised upper bounds are a random forest {c:breiman} and XGBoost {c:xgboost}.
+
+AMTEAD is implemented in Python 3.12 with PyTorch 2.2 and scikit-learn and runs on a CPU. Neural models are trained with the Adam optimiser (learning rate 0.002, weight decay 0.00001, batch size 256) for up to 60 epochs with early stopping (patience of eight epochs) on a held-out part of the normal training windows. Every configuration is run with three seeds. We report the AUROC, the area under the precision-recall curve and the TPR at a 1% FPR, and at the conformal threshold the TPR, the achieved FPR and the false alarms per hour.
+
+## Request-level replay of mitigation
+
+To measure what mitigation does for drivers, the authentication logs of each configuration (normal run followed by attack run) are replayed request by request through a first-in-first-out server. Its capacity is 1.25 times the smallest rate that serves 99% of the legitimate requests of the normal run within 2 s, and requests that would wait longer are dropped. Admission is driven by the zero-day AMTEAD scores of the matching host. We compare no mitigation, a binary block while the CUSUM alarm is active, the five tiers with and without a 10 s de-escalation hold, an always-on per-charger token bucket (one request per second, burst of five), and the same bucket enforced only during CUSUM alarms.
+
+## Use of generative artificial intelligence
+
+A large language model (Claude, Anthropic) was used during this work to assist with writing and checking analysis code, with drafting and editing the manuscript text, and with formatting. The authors reviewed, verified and edited all output, checked every result against the result files and every reference against its source, and take full responsibility for the content. No generative model was used to create figures; all figures are plots of the experimental data or schematic diagrams drawn by script.
+
+# Results and Discussion
+
+## Overall performance
+
+Table 2 and Figure 5 summarise the benchmark. In the blocked protocol LOF is the best label-free detector ({res:auc@blocked@lof}), followed by AMTEAD ({res:auc@blocked@amtead}). On unseen attack types Isolation Forest ({res:auc@loato@iforest}) and the Mahalanobis distance ({res:auc@loato@maha}) lead, with AMTEAD at {res:auc@loato@amtead}. On the Gaussian hold-out LOF leads ({res:auc@gauss@lof}), and on new hosts PCA reconstruction and Isolation Forest ({res:auc@loho@iforest}) are best. No label-free detector wins on every protocol.
+
+[[TAB main_auroc | Area under the receiver operating characteristic curve by detector and protocol | Mean and standard deviation over three seeds where the detector is stochastic; fold protocols are averaged over folds first. The best label-free (one-class) detector per protocol is LOF for the blocked protocol and the Gaussian hold-out, Isolation Forest for LOATO, PCA reconstruction for LOHO and SeqAE for the chronological protocol. LOATO: leave one attack type out; LOHO: leave one host out; SumSqZ: sum of squared standardised scores; PCA: principal component analysis; ECOD: empirical-cumulative-distribution-based outlier detection; OC-SVM: one-class support vector machine; LOF: local outlier factor; CAE: contractive autoencoder; SVDD: support vector data description; SeqAE: sequence autoencoder; SAD: semi-supervised anomaly detection; AMTEAD: Advanced Multi-Tier Ensemble for Anomaly Detection; sup.: supervised; semi-sup.: semi-supervised.]]
+
+[[FIG protocols | Area under the receiver operating characteristic curve by protocol | Mean and standard deviation over three seeds; fold protocols are averaged over folds first. The dashed line marks chance level. AUROC: area under the receiver operating characteristic curve; LOF: local outlier factor; CAE: contractive autoencoder; SVDD: support vector data description; LOATO: leave one attack type out; LOHO: leave one host out; sup.: supervised.]]
+
+With a small number of labels the picture changes. Deep SAD with 200 labelled windows reaches {res:auc@blocked@deepsad} in the blocked protocol and {res:auc@loato@deepsad} on unseen attack types, and the supervised XGBoost reaches {res:auc@loato@xgb}. That supervised models transfer to held-out attack types shows how similar the four CICEV2023 attack types are at the HPC level: zero-day here means an unseen request error, not an unseen attack mechanism.
+
+## Detection quality at low false-positive rates
+
+Figure 6 shows receiver operating characteristic curves on a logarithmic false-positive axis, which is where an operator works. With a threshold set on the test data at a 1% FPR, the label-free detectors except ECOD find 34% to 51% of the attack windows in the blocked protocol and 31% to 39% on unseen attack types, and the labelled models keep a much higher TPR at low FPR. The curves of the label-free detectors cross, which is why the ranking by AUROC differs between protocols.
+
+[[FIG roc | Receiver operating characteristic curves with a logarithmic false-positive axis | Seed 0. A: blocked protocol. B: leave-one-attack-type-out (LOATO) protocol; the four folds are pooled after robust standardisation of the scores of each fold, so the area under the curve in the legend can differ slightly from the fold average in the benchmark table. The dotted line marks a 1% false-positive rate. LOF: local outlier factor; CAE: contractive autoencoder; SVDD: support vector data description; sup.: supervised.]]
+
+Table 3 reports what an operator would see at the conformal threshold. In the blocked protocol AMTEAD has the lowest achieved FPR of all 17 detectors ({res:opfpr@blocked@amtead}%, or {res:opfah@blocked@amtead} false alarms per hour per host, against a 1% target; PCA reconstruction and the CAE also stay below the target) while detecting {res:optpr@blocked@amtead} of attack windows. Figure 7 shows why: on the charging stations most attack windows lie far above the per-host threshold, but on the grid server normal and attack windows overlap strongly.
+
+[[TAB operating | Operating point at the label-free threshold | Per-host split-conformal threshold at a 1% target, fitted on held-out normal calibration windows. The achieved false-positive rate should be close to 1%. TPR: true-positive rate; FPR: false-positive rate; FA/h: false alarms per hour of normal operation per host, with one decision per window; LOATO: leave one attack type out; LOHO: leave one host out; LOF: local outlier factor; CAE: contractive autoencoder; SVDD: support vector data description; SAD: semi-supervised anomaly detection; sup.: supervised; semi-sup.: semi-supervised.]]
+
+[[FIG score_dist | Distribution of the fused AMTEAD score relative to the per-host threshold | Blocked protocol, seed 0. A: charging stations. B: grid server. Windows to the right of zero raise an exceedance. AMTEAD: Advanced Multi-Tier Ensemble for Anomaly Detection; n: number of windows.]]
+
+## Unseen attack types, regimes and hosts
+
+Across attack types the calibration degrades to a {res:opfpr@loato@amtead}% FPR on average (Figure 8). Almost all of it comes from the Wrong_EV_TS fold, whose normal runs differ from those of the other attack types (11.8% FPR in that fold and 0.5% to 2.8% in the other three). Under regime shift the calibration fails outright: {res:opfpr@gauss@amtead}% FPR on the Gaussian hold-out, {res:opfpr@loho@amtead}% on new hosts and {res:opfpr@chrono@amtead}% in the chronological protocol. A conformal threshold is only as good as the exchangeability of calibration and deployment data, and HPC behaviour changes with the load regime, the host and the phase of a run.
+
+[[FIG loato_folds | Results per held-out attack type | Leave-one-attack-type-out protocol, averaged over three seeds. A: area under the receiver operating characteristic curve (AUROC). B: achieved false-positive rate (FPR) at the 1% conformal threshold. LOF: local outlier factor; ID: identity; EV TS: electric vehicle timestamp; CS TS: charging station timestamp.]]
+
+New hosts are hard for every method: in the LOHO protocol the best AUROC is {res:auc@loho@xgb}, even with supervision. Holding out the grid server inverts all detectors, because a model that has never seen a grid server reads its saturated state as normal. In runs with Gaussian background traffic a flood adds 19 to 43 requests per second to 187 to 198 requests per second of legitimate load, while the benign load of normal runs differs by a factor of about six between the two regimes (a median of 19 versus 109 requests per second). Figure 9 breaks the blocked results down by host type and regime.
+
+[[FIG scenarios | Area under the receiver operating characteristic curve by host type and Gaussian background traffic | Blocked protocol, seed 0. The one-sided sequence autoencoder (SeqAE) is inverted on the grid server; the two-sided use in AMTEAD removes the inversion. CS: charging station; GS: grid server; on and off: Gaussian background traffic on and off; LOF: local outlier factor; sup.: supervised.]]
+
+## Feature analysis
+
+Feature groups: Figure 10B removes one feature group at a time. Removing the load-invariant ratio features costs LOF most on unseen attack types ({res:abl@groups@loato@minusratio@lof} versus {res:abl@groups@loato@all@lof}), and the scale-free subset alone (ratio, shape and dynamics) gives {res:abl@groups@loato@ratioshapedynamics@lof}, better than all 46 features. Level features, which follow the load of a host, add little.
+
+Context scaling: Per-host or per-host-type reference statistics help the fused detector in the blocked protocol ({res:abl@context@blocked@perhost@amtead} versus {res:abl@context@blocked@pooled@amtead} pooled), and on unseen attack types the three options are within 0.05 of each other (Table 4).
+
+[[TAB ablation_context | Reference statistics for feature scaling | Area under the receiver operating characteristic curve, seed 0. LOATO: leave one attack type out; LOF: local outlier factor; SeqAE: sequence autoencoder; AMTEAD: Advanced Multi-Tier Ensemble for Anomaly Detection.]]
+
+Onboarding a new host: For a held-out charging station a pooled scaler gives an AUROC of {res:onb@pooled@cs@amtead}, whereas a per-host scaler estimated from only 20% of the normal run of the new host gives {res:onb@perhost@cs@amtead}: a short reference profile is worse than none. A held-out grid server is inverted either way ({res:onb@pooled@gs@amtead}).
+
+Traffic-side reference: An Isolation Forest on windows of 25 authentication inter-arrival times of the charging stations reaches an AUROC of {res:abl@timediff@loato} on unseen attack types. Where request timing can be observed, it is a much stronger signal than HPCs.
+
+## Ensemble versus individual models
+
+Within AMTEAD the two branches are complementary: LOF alone is stronger on known regimes, while the two-sided sequence branch removes the inversion on the grid server (Figure 9) and is the best label-free detector in the chronological protocol ({res:auc@chrono@seqae}). Deep one-class models do not help on their own: Deep SVDD reaches {res:auc@blocked@svdd} in the blocked protocol, and the CAE+DeepSVDD ensemble ({res:auc@blocked@caesvdd} blocked and {res:auc@loato@caesvdd} LOATO) stays below the best classical detector on every protocol. The contractive penalty does not help consistently either: over five penalty weights between zero and one the CAE AUROC stays between {res:abl@hutchinson@blocked@0.01@cae} and {res:abl@hutchinson@blocked@1.0@cae} in the blocked protocol, and on unseen attack types it is best without the penalty ({res:abl@hutchinson@loato@0.0@cae} versus {res:abl@hutchinson@loato@0.1@cae} at a weight of 0.1).
+
+LOF alone has a higher blocked AUROC than AMTEAD ({res:auc@blocked@lof} versus {res:auc@blocked@amtead}), so the fusion is not justified by ranking quality on known regimes. It is justified by the operating point: at the conformal threshold AMTEAD has about half the false-alarm rate of LOF in the blocked protocol ({res:opfpr@blocked@amtead}% versus {res:opfpr@blocked@lof}%) and a lower one under every shift ({res:opfpr@loato@amtead}% versus {res:opfpr@loato@lof}% on unseen attack types, {res:opfpr@gauss@amtead}% versus {res:opfpr@gauss@lof}% on the Gaussian hold-out, and {res:opfpr@loho@amtead}% versus {res:opfpr@loho@lof}% on new hosts). For an operator who must bound false alarms, this matters more than a difference of 0.02 in AUROC. The two-sided form is what allows the sequence branch to be added at all: used one-sidedly, it is inverted on the grid server.
+
+## Robustness to contaminated training data
+
+An unsupervised detector assumes that its training data are normal. Figure 10A mixes a share of attack windows into the training data of the blocked protocol. With 5% attack windows LOF falls from an AUROC of {res:abl@contamination@0.0@lof} to {res:abl@contamination@0.05@lof}, because the flood forms a dense cluster that LOF learns as normal, and AMTEAD falls with it from {res:abl@contamination@0.0@amtead} to {res:abl@contamination@0.05@amtead}. Isolation Forest is unaffected ({res:abl@contamination@0.05@iforest}). Where the training data cannot be vouched for, Isolation Forest is the safer label-free choice.
+
+[[FIG robustness | Robustness to contaminated training data and to removed feature groups | A: area under the receiver operating characteristic curve (AUROC) when a share of the training windows are attack windows; blocked protocol, mean and standard deviation over three seeds. B: AUROC on unseen attack types when one feature group is removed, and with the scale-free groups only. LOF: local outlier factor; SeqAE: sequence autoencoder; LOATO: leave one attack type out.]]
+
+## Sequential detection and mitigation
+
+Sequential detection: Table 5 shows the expected trade-off. On runs without Gaussian traffic CUSUM cuts false alarms from {res:seqfa@single@off} to {res:seqfa@cusum@off} per hour compared with single-window decisions, but detects fewer attacks ({res:seqdet@cusum@off}% versus {res:seqdet@single@off}%) and later (median delay of {res:seqdelay@cusum@off} s). Both false-alarm rates are far from the calibration target, for the cross-run reasons given above. With Gaussian background traffic most attacks are not detected by any rule.
+
+[[TAB sequential | Zero-day sequential detection | Each normal run is followed by the attack run of the same host and configuration, scored with the leave-one-attack-type-out models. False alarms are pooled over all normal segments. FA/h: false alarms per hour; CUSUM: cumulative sum; k-of-n: three-of-five rule; single: single-window decision; window recall: share of attack windows on which the rule alarms.]]
+
+Request-level replay: The replay is sobering (Table 6, Figure 11). A flood on a quiet system leaves only {res:mita@none@off}% of legitimate requests served without mitigation, and no detector-driven policy improves on that ({res:mita@block@off}% to {res:mita@gatedbucket@off}%). The host-level detector says that a host is under attack, not which requests are attack traffic, and the attackers use the same charger identities as legitimate users, so dropping traffic drops both alike. A per-charger token bucket does not separate them either, and during the benign surge it throttles legitimate traffic to {res:mitn@idbucket@on}% served. The graduated tiers keep more legitimate traffic than a hard block when the system is busy, but they cannot restore service during a flood.
+
+[[TAB mitigation | Replay of the real authentication logs through admission policies | Normal run followed by attack run; admission is driven by the zero-day AMTEAD scores; mean over configurations and hosts. Legit: legitimate requests; p95: 95th percentile of the waiting time of served legitimate requests in the attack run; block: binary block during alarms; gated-bucket: per-charger token bucket enforced during alarms; id-bucket: per-charger token bucket, always on; none: no mitigation; tiered: five admission tiers; tiered-hyst: five tiers with a 10 s de-escalation hold.]]
+
+[[FIG sequential_mitigation | Sequential detection and request-level mitigation | A: share of attacks detected versus delay in the zero-day setting, runs without Gaussian traffic. B: legitimate requests served under each policy, averaged over configurations and hosts. FA/h: false alarms per hour; CUSUM: cumulative sum; hyst.: de-escalation hold; ID: identity.]]
+
+## Comparison with related work
+
+Table 7 places AMTEAD next to three publications on EV charging security. The works address different attacks, signals and data, so their reported accuracies are not comparable and the table lists design properties only. A dash marks a property that the work does not treat as a separate design element.
+
+[[TAB comparison | Design comparison with related work on electric vehicle charging security | The compared works are Jahangir et al. {c:jahangir}, Kabir et al. {c:kabir} and Girdhar et al. {c:girdhar}. EVSE: electric vehicle supply equipment; XFC: extreme fast charging; DDoS: distributed denial of service; STRIDE: spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege; LOF: local outlier factor; AE: autoencoder; CUSUM: cumulative sum.]]
+
+## Implications for EV infrastructure security
+
+The results are more modest than random-split accuracies suggest, but they tell an operator what to expect. Hardware counters do reveal high-rate floods in operating regimes that the detector has seen, and they do so without labels and with a false-alarm rate that can be set in advance. They do not reveal low-rate attacks hidden in benign surges, and a threshold calibrated on one host or one load regime does not carry over to another. Operators should therefore treat AMTEAD as an alerting signal for each host, re-calibrate it when a host or its load profile changes, and combine it with request-level evidence that the authentication server already has, such as failed authentications per charger.
+
+The value of the ensemble lies in covering different failure modes rather than in raising a single accuracy number. The density branch catches windows that are unusual in any direction, and the two-sided sequence branch catches the over-regular windows of a saturated grid server, which a one-sided reconstruction score misses. Deep one-class models did not add to this: under leakage-free evaluation, Deep SVDD, the contractive autoencoder and their fusion are weaker than classical detectors.
+
+Features that describe the mix of work on a host (instructions per cycle, branches per instruction and counter correlations) generalise better to unseen attack types than features that follow the amount of work. This matters because the load of a charging network changes with the time of day and with the number of active chargers, while the mix of operations of the authentication service changes much less.
+
+## Limitations and future work
+
+Dataset: All results come from one test bed with four hosts. The four attack types differ only in one request field, so the leave-one-attack-type-out protocol overstates novelty. A second dataset with different attack mechanisms is needed.
+
+Recording artefacts: The sampling rate differs between normal and attack runs on some hosts, which is a potential confound for any window-level model.
+
+Concept drift: Normal behaviour changes with the load regime and the phase of a run. Periodic re-calibration on recent normal windows, or online conformal methods, could keep the false-alarm rate under control.
+
+Adversarial robustness: An attacker who lowers the request rate can hide inside benign surges, as the Gaussian hold-out shows. Combining HPCs with request timing is the most promising counter-measure.
+
+Mitigation: Host-level alarms cannot select which requests to drop. Request-level features, such as authentication failures per charger identity, are needed to protect legitimate sessions during a flood.
+
+Future work should address four points: federated calibration across charging networks, so that a new host can borrow a reference profile; fusion of HPC and request-timing detectors; extension of the approach to other smart-grid components; and pilot deployments that measure false alarms over weeks of real operation.
+
+# Conclusion
+
+We presented AMTEAD, an unsupervised multi-tier detector for DDoS attacks on EV charging authentication. It combines a density model on load-robust window features with a two-sided sequence autoencoder, label-free per-host thresholds, graduated admission and a CUSUM alarm. A leakage-free evaluation on all usable CICEV2023 traces shows an AUROC of {res:auc@blocked@amtead} and a false-positive rate of {res:opfpr@blocked@amtead}% at a 1% target in known regimes. It also shows that random-split evaluation on a single configuration overstates performance considerably, that classical detectors match deep one-class models, and that calibration and mitigation break under regime change and identity reuse.
+
+The detector, the benchmark and the log-replay study are released so that future work on EV charging security can be compared on the same terms.
+
+# Appendices
+
+None.
+
+# Disclosures and declarations (enter in the Disclosures step of the submission form)
+
+Data availability: The CICEV2023 dataset analysed in this study is openly available from the Canadian Institute for Cybersecurity at https://www.unb.ca/cic/datasets/cicev2023.html; the mirror used here is at https://www.kaggle.com/datasets/agungpambudi/secure-intrusion-detection-ddos-attacks-profiling. The code, the trained detector, all result files and the scripts that regenerate every table, figure and number of this article are openly available at https://github.com/aditya-stv/AMTEAD. A live dashboard that replays the released detector on the held-out test windows is at https://adityastviitm-amtead.hf.space.
+
+Human subjects: This study did not involve human participants or tissue. Animal subjects: This study did not involve animal subjects or tissue.
+
+Funding: TO BE CONFIRMED BY THE AUTHORS (for example: The authors received no financial support for this work).
+
+Competing interests: TO BE CONFIRMED BY THE AUTHORS (for example: The authors declare no financial or non-financial competing interests).
+
+Author contributions (select in the form; TO BE CONFIRMED BY THE AUTHORS): Aditya Mohan Srivastava: concept and design, acquisition, analysis and interpretation of data, software, drafting of the manuscript. Panem Charanarur: supervision, critical review of the manuscript for important intellectual content.
+
+Preprint and prior presentation: TO BE CONFIRMED BY THE AUTHORS. The manuscript and code are public in the GitHub repository above; declare this, and any preprint or conference presentation, at submission.
+
+Acknowledgements: The authors thank the Canadian Institute for Cybersecurity, University of New Brunswick, for making the CICEV2023 dataset publicly available.
+
+# Authors (enter in the Authors step; no titles such as Dr. or Professor)
+
+Aditya Mohan Srivastava. Department: Cyber Security and Digital Forensics. Institution: National Forensic Sciences University, Tripura Campus. Location: Tripura, India.
+
+Panem Charanarur. Department: Cyber Security and Digital Forensics. Institution: National Forensic Sciences University, Goa Campus. Location: Goa, India.
+
+The department name must be typed identically for both authors.

@@ -17,3 +17,6 @@ latex/*.out
 # console playback package (python simulator/build_package.py) and deployment bundle
 simulator/data/
 amtead-webapp/
+
+# Cureus build scratch
+cureus/_tikz/

@@ -1,0 +1,26 @@
+Jahangir H, Lakshminarayana S, Poor HV: Charge manipulation attacks against smart electric vehicle charging stations and deep learning-based detection mechanisms. IEEE Transactions on Smart Grid. 2024, 15:5182-5194. 10.1109/TSG.2024.3401090
+Kabir ME, Ghafouri M, Moussa B, Assi C: A two-stage protection method for detection and mitigation of coordinated EVSE switching attacks. IEEE Transactions on Smart Grid. 2021, 12:4377-4388. 10.1109/TSG.2021.3083696
+Girdhar M, Hong J, Lee H, Song TJ: Hidden Markov models-based anomaly correlations for the cyber-physical security of EV charging stations. IEEE Transactions on Smart Grid. 2022, 13:3903-3914. 10.1109/TSG.2021.3122106
+Arp D, Quiring E, Pendlebury F, et al.: Dos and don'ts of machine learning in computer security. Proceedings of the 31st USENIX Security Symposium. USENIX Association, Berkeley, CA; 2022. 3971-3988. https://www.usenix.org/conference/usenixsecurity22/presentation/arp
+Kapoor S, Narayanan A: Leakage and the reproducibility crisis in machine-learning-based science. Patterns. 2023, 4:100804. 10.1016/j.patter.2023.100804
+Bergmeir C, Benítez JM: On the use of cross-validation for time series predictor evaluation. Information Sciences. 2012, 191:192-213. 10.1016/j.ins.2011.12.028
+Kim Y, Hakak S, Ghorbani A: DDoS attack dataset (CICEV2023) against EV authentication in charging infrastructure. 2023 20th Annual International Conference on Privacy, Security and Trust (PST). IEEE, Piscataway, NJ; 2023. 1-9. 10.1109/PST58708.2023.10320202
+Kotsiopoulos T, Sarigiannidis P, Ioannidis D, Tzovaras D: Machine learning and deep learning in smart manufacturing: the smart grid paradigm. Computer Science Review. 2021, 40:100341. 10.1016/j.cosrev.2020.100341
+Ruff L, Vandermeulen RA, Görnitz N, et al.: Deep one-class classification. Proceedings of Machine Learning Research. 2018, 80:4393-4402. https://proceedings.mlr.press/v80/ruff18a.html
+Ruff L, Vandermeulen RA, Görnitz N, Binder A, Müller E, Müller KR, Kloft M: Deep semi-supervised anomaly detection. International Conference on Learning Representations (ICLR). 2020. https://openreview.net/forum?id=HkgH0TEYwH
+Rifai S, Vincent P, Muller X, Glorot X, Bengio Y: Contractive auto-encoders: explicit invariance during feature extraction. Proceedings of the 28th International Conference on Machine Learning. Omnipress, Madison, WI; 2011. 833-840. https://icml.cc/2011/papers/455_icmlpaper.pdf
+Breunig MM, Kriegel HP, Ng RT, Sander J: LOF: identifying density-based local outliers. Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data. ACM, New York, NY; 2000. 93-104. 10.1145/342009.335388
+Liu FT, Ting KM, Zhou ZH: Isolation forest. 2008 Eighth IEEE International Conference on Data Mining. IEEE, Piscataway, NJ; 2008. 413-422. 10.1109/ICDM.2008.17
+Li Z, Zhao Y, Hu X, Botta N, Ionescu C, Chen GH: ECOD: unsupervised outlier detection using empirical cumulative distribution functions. IEEE Transactions on Knowledge and Data Engineering. 2023, 35:12181-12193. 10.1109/TKDE.2022.3159580
+Zhao Y, Nasrullah Z, Li Z: PyOD: a Python toolbox for scalable outlier detection. Journal of Machine Learning Research. 2019, 20:1-7. https://jmlr.org/papers/v20/19-011.html
+Chandola V, Banerjee A, Kumar V: Anomaly detection: a survey. ACM Computing Surveys. 2009, 41:1-58. 10.1145/1541880.1541882
+Aggarwal CC: Outlier Analysis. Springer, Cham; 2017. 10.1007/978-3-319-47578-3
+Vovk V, Gammerman A, Shafer G: Algorithmic Learning in a Random World. Springer, New York, NY; 2005. 10.1007/b106715
+Bates S, Candès E, Lei L, Romano Y, Sesia M: Testing for outliers with conformal p-values. The Annals of Statistics. 2023, 51:149-178. 10.1214/22-AOS2244
+Page ES: Continuous inspection schemes. Biometrika. 1954, 41:100-115. 10.1093/biomet/41.1-2.100
+Hutchinson MF: A stochastic estimator of the trace of the influence matrix for Laplacian smoothing splines. Communications in Statistics - Simulation and Computation. 1989, 18:1059-1076. 10.1080/03610918908812806
+CICEV2023: CIC EV charger attack dataset 2023. (2023). Accessed: December 14, 2026: https://www.unb.ca/cic/datasets/cicev2023.html
+Intrusion Detect. CICEV2023: DDoS attack profiling. Accessed: December 14, 2026: https://www.kaggle.com/datasets/agungpambudi/secure-intrusion-detection-ddos-attacks-profiling
+Schölkopf B, Platt JC, Shawe-Taylor J, Smola AJ, Williamson RC: Estimating the support of a high-dimensional distribution. Neural Computation. 2001, 13:1443-1471. 10.1162/089976601750264965
+Breiman L: Random forests. Machine Learning. 2001, 45:5-32. 10.1023/A:1010933404324
+Chen T, Guestrin C: XGBoost: a scalable tree boosting system. Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining. ACM, New York, NY; 2016. 785-794. 10.1145/2939672.2939785
